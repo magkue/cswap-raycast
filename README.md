@@ -1,8 +1,25 @@
 # ccswap for Raycast
 
-Claude Code account usage and switching, backed by the
-[`ccswap`](https://github.com/magkue/claude-swap) CLI — a fork of
-[claude-swap](https://github.com/realiti4/claude-swap).
+Claude Code account usage and switching from Raycast: see every account's rate
+limits at a glance, switch accounts with a hotkey, and keep per-directory
+account mappings.
+
+> ### Requires the `ccswap` fork — not upstream claude-swap
+>
+> This extension talks to **[`ccswap`](https://github.com/magkue/claude-swap)**,
+> a fork of [claude-swap](https://github.com/realiti4/claude-swap). It will not
+> work against an upstream `cswap` install, because it depends on three things
+> the fork adds:
+>
+> - `list --json` carrying each account's **live sessions** and **icon**
+> - **`--max-age`** on `list`/`status`, used to control refresh freshness
+> - **`map --json`**, so directory mappings are read as data rather than
+>   screen-scraped
+>
+> The fork installs as `ccswap` and deliberately does not ship upstream's
+> `cswap`/`claude-swap` entry points, so it can be installed alongside an
+> existing claude-swap without shadowing it. Both share `~/.claude-swap-backup`
+> — the same accounts and the same usage store.
 
 Everything here goes through `ccswap … --json`, never the files under
 `~/.claude-swap-backup`: the JSON is versioned and additive, the on-disk layout
@@ -12,7 +29,9 @@ is internal and would break on every upgrade.
 
 1. Install the fork:
    ```bash
-   cd ~/code/private/claude-swap
+   git clone https://github.com/magkue/claude-swap.git
+   cd claude-swap
+   git checkout ccswap
    uv tool install --editable . --with rumps
    ```
 2. Install this extension into Raycast:
@@ -20,9 +39,23 @@ is internal and would break on every upgrade.
    npm install
    npm run dev      # registers it with Raycast; Ctrl-C once it is up
    ```
-3. Check **ccswap Executable** in the extension preferences. Raycast does not
+3. Set **ccswap Executable** in the extension preferences. Raycast does not
    inherit your shell `PATH`, so the default is the explicit
-   `~/.local/bin/ccswap` rather than a bare command name.
+   `~/.local/bin/ccswap` rather than a bare command name. Adjust it if `uv`
+   installed the tool elsewhere (`which ccswap`).
+
+## Configuration
+
+All user configuration lives in **Raycast's own preference storage** — open the
+command in Raycast and press `⌘,`. Nothing configurable is stored in this
+repository, and there is no `.env` file: a Raycast extension does not read one,
+because preferences are the mechanism Raycast provides for exactly this. The
+available preferences are the ccswap executable path, the menu bar title mode,
+how many accounts appear in the title, and the background refresh freshness.
+
+The repository contains no secrets, tokens, or credentials of any kind. Account
+credentials are handled entirely by ccswap (macOS Keychain) and never pass
+through this extension.
 
 ## Commands
 
@@ -127,8 +160,13 @@ On macOS credentials live in the Keychain, which Claude Code caches for about
 30 seconds — a switch is not instant, and the HUD says so. Running sessions are
 not warned about; that is deliberate.
 
-## Known gaps
+## Not implemented
 
-- macOS Focus → account mapping is not implemented. It is feasible by reading
-  `~/Library/DoNotDisturb/DB/Assertions.json`, which needs Full Disk Access
-  granted to Raycast.
+macOS Focus → account mapping. It is feasible by reading
+`~/Library/DoNotDisturb/DB/Assertions.json` (which needs Full Disk Access
+granted to Raycast) or by wiring a Shortcuts automation to `ccswap switch`, but
+neither is built.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
