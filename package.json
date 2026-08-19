@@ -1,0 +1,129 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "ccswap",
+  "title": "ccswap",
+  "description": "Claude Code account usage and switching, backed by the ccswap CLI.",
+  "icon": "command-icon.png",
+  "author": "kuemag",
+  "license": "MIT",
+  "private": true,
+  "commands": [
+    {
+      "name": "usage",
+      "title": "Claude Usage",
+      "subtitle": "ccswap",
+      "description": "All accounts' usage limits, live sessions, and account management.",
+      "mode": "view"
+    },
+    {
+      "name": "menu-bar",
+      "title": "Claude Usage Menu Bar",
+      "subtitle": "ccswap",
+      "description": "At-a-glance 5h usage for the accounts you are working on.",
+      "mode": "menu-bar",
+      "interval": "1m"
+    },
+    {
+      "name": "switch-account",
+      "title": "Switch Claude Account",
+      "subtitle": "ccswap",
+      "description": "Switch to a specific account. Bind a Quicklink per account for a hotkey.",
+      "mode": "no-view",
+      "arguments": [
+        {
+          "name": "account",
+          "type": "text",
+          "placeholder": "slot, alias, or email",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "manage-mappings",
+      "title": "Manage Claude Directory Mappings",
+      "subtitle": "ccswap",
+      "description": "Map directories to accounts so ccswap run picks the right one.",
+      "mode": "view"
+    }
+  ],
+  "preferences": [
+    {
+      "name": "ccswapPath",
+      "title": "ccswap Executable",
+      "description": "Absolute path to the ccswap binary. Raycast does not inherit your shell PATH, so ~/.local/bin is not searched by default.",
+      "type": "textfield",
+      "required": false,
+      "default": "~/.local/bin/ccswap"
+    },
+    {
+      "name": "titleMode",
+      "title": "Menu Bar Title",
+      "description": "How the accounts in the menu bar title are labelled.",
+      "type": "dropdown",
+      "required": false,
+      "default": "icon",
+      "data": [
+        {
+          "title": "Icon + percentage",
+          "value": "icon"
+        },
+        {
+          "title": "Alias + percentage",
+          "value": "alias"
+        },
+        {
+          "title": "Percentage only",
+          "value": "bare"
+        }
+      ]
+    },
+    {
+      "name": "titleAccountLimit",
+      "title": "Accounts in Title",
+      "description": "Maximum accounts shown in the menu bar title; the rest collapse into a +N.",
+      "type": "dropdown",
+      "required": false,
+      "default": "3",
+      "data": [
+        {
+          "title": "1",
+          "value": "1"
+        },
+        {
+          "title": "2",
+          "value": "2"
+        },
+        {
+          "title": "3",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "name": "backgroundMaxAge",
+      "title": "Background Freshness",
+      "description": "Seconds of staleness tolerated by the background refresh. Opening the menu always refreshes anything older than 60s.",
+      "type": "textfield",
+      "required": false,
+      "default": "300"
+    }
+  ],
+  "dependencies": {
+    "@raycast/api": "^1.83.0",
+    "@raycast/utils": "^1.17.0"
+  },
+  "devDependencies": {
+    "@raycast/eslint-config": "^2.2.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.10",
+    "eslint": "^9.39.5",
+    "prettier": "^3.3.0",
+    "typescript": "^5.5.0"
+  },
+  "scripts": {
+    "build": "node --disable-warning=DEP0040 node_modules/.bin/ray build -e dist",
+    "dev": "node --disable-warning=DEP0040 node_modules/.bin/ray develop",
+    "lint": "node --disable-warning=DEP0040 node_modules/.bin/ray lint",
+    "fix-lint": "node --disable-warning=DEP0040 node_modules/.bin/ray lint --fix"
+  }
+}
