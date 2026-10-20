@@ -12,7 +12,7 @@ import {
   showHUD,
 } from "@raycast/api";
 import { useCachedPromise } from "@raycast/utils";
-import { Account, CcswapNotFoundError, ccswapPath, listAccounts, switchTo } from "./lib/ccswap";
+import { Account, CcswapNotFoundError, ccswapPath, listAccounts, openLogin, switchTo } from "./lib/ccswap";
 import {
   Limit,
   accountLabel,
@@ -21,11 +21,13 @@ import {
   freshnessLabel,
   limitsOf,
   meter,
+  needsLogin,
   pctLabel,
   severityColor,
   statusNote,
   type TitleMode,
 } from "./lib/display";
+import { terminalName } from "./lib/terminal";
 
 interface Preferences {
   titleMode?: TitleMode;
@@ -168,6 +170,21 @@ function AccountSection({ account }: { account: Account }) {
           title={note}
           icon={{ source: Icon.Info, tintColor: Color.Yellow }}
           onAction={openUsage}
+        />
+      )}
+
+      {needsLogin(account) && (
+        <MenuBarExtra.Item
+          title="Log in Again…"
+          icon={{ source: Icon.Key, tintColor: Color.Orange }}
+          onAction={async () => {
+            try {
+              await openLogin(String(account.number));
+              await showHUD(`Finish the login in ${terminalName()} as ${account.email}`);
+            } catch (e) {
+              await showHUD(`Could not open ${terminalName()}: ${(e as Error).message}`);
+            }
+          }}
         />
       )}
 

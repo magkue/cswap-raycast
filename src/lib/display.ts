@@ -179,7 +179,8 @@ export function freshnessLabel(account: Account): string {
   if (age < 30) return "now";
   if (age < 90) return "1m ago";
   if (age < 3600) return `${Math.round(age / 60)}m ago`;
-  return `${Math.round(age / 3600)}h ago`;
+  if (age < 48 * 3600) return `${Math.round(age / 3600)}h ago`;
+  return `${Math.round(age / 86400)}d ago`;
 }
 
 export function accountLabel(account: Account): string {
@@ -192,15 +193,32 @@ export function fiveHourPct(account: Account): number | undefined {
 }
 
 /**
+ * Usage states only a fresh login fixes — what "Log In Again" is offered for.
+ *
+ * Deliberately not every non-ok state: an expired *access* token refreshes on
+ * its own, and a foreign credential is repaired by a switch, not a login.
+ */
+const LOGIN_STATES = new Set(["relogin_required", "no_credentials"]);
+
+export function needsLogin(account: Account): boolean {
+  return LOGIN_STATES.has(account.usageStatus);
+}
+
+/**
  * Accounts worth showing in the menu bar title: those with a live session
  * (what you are actually burning right now) plus the globally active account,
  * which is what a *new* `claude` invocation will use even when idle.
+ *
+ * An account that needs a login is left out even then: the number it would
+ * show is its last reading from before the login died, which can be months
+ * old, and a session still open against it is usually just a forgotten
+ * terminal. The dropdown still lists it, with the way to log it in again.
  *
  * Ordered by 5h percentage descending, so the account nearest its limit is
  * leftmost and survives truncation.
  */
 export function titleAccounts(accounts: Account[], limit: number): { shown: Account[]; overflow: number } {
-  const inPlay = accounts.filter((a) => a.active || (a.sessions?.length ?? 0) > 0);
+  const inPlay = accounts.filter((a) => !needsLogin(a) && (a.active || (a.sessions?.length ?? 0) > 0));
   const sorted = [...inPlay].sort((a, b) => (fiveHourPct(b) ?? -1) - (fiveHourPct(a) ?? -1));
   return { shown: sorted.slice(0, limit), overflow: Math.max(0, sorted.length - limit) };
 }
@@ -211,8 +229,13 @@ export function titleAccounts(accounts: Account[], limit: number): { shown: Acco
  * spend or the weekly window is about to stop you.
  */
 export function hasHiddenLimitWarning(accounts: Account[]): boolean {
-  return accounts.some((account) =>
-    limitsOf(displayUsage(account)).some((limit) => limit.key !== "5h" && limit.pct >= HIDDEN_LIMIT_WARN_AT),
+  // Same exclusion as the title itself: a dead login's last reading is history.
+  return accounts.some(
+    (account) =>
+      !needsLogin(account) &&
+      limitsOf(displayUsage(account)).some(
+        (limit) => limit.key !== "5h" && limit.pct >= HIDDEN_LIMIT_WARN_AT,
+      ),
   );
 }
 

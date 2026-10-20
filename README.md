@@ -8,13 +8,15 @@ account mappings.
 >
 > This extension talks to **[`ccswap`](https://github.com/magkue/claude-swap)**,
 > a fork of [claude-swap](https://github.com/realiti4/claude-swap). It will not
-> work against an upstream `cswap` install, because it depends on three things
+> work against an upstream `cswap` install, because it depends on four things
 > the fork adds:
 >
 > - `list --json` carrying each account's **live sessions** and **icon**
 > - **`--max-age`** on `list`/`status`, used to control refresh freshness
 > - **`map --json`**, so directory mappings are read as data rather than
 >   screen-scraped
+> - **`ccswap login`**, which renews one account's login without touching the
+>   default login
 >
 > The fork installs as `ccswap` and deliberately does not ship upstream's
 > `cswap`/`claude-swap` entry points, so it can be installed alongside an
@@ -50,8 +52,9 @@ All user configuration lives in **Raycast's own preference storage** — open th
 command in Raycast and press `⌘,`. Nothing configurable is stored in this
 repository, and there is no `.env` file: a Raycast extension does not read one,
 because preferences are the mechanism Raycast provides for exactly this. The
-available preferences are the ccswap executable path, the menu bar title mode,
-how many accounts appear in the title, and the background refresh freshness.
+available preferences are the ccswap executable path, the terminal used for
+re-login, the menu bar title mode, how many accounts appear in the title, and
+the background refresh freshness.
 
 The repository contains no secrets, tokens, or credentials of any kind. Account
 credentials are handled entirely by ccswap (macOS Keychain) and never pass
@@ -85,6 +88,12 @@ when idle) — ordered by 5h percentage descending, so the account nearest its
 limit is leftmost and survives truncation. A `⚠` is appended when a limit the
 title does *not* show crosses 95%.
 
+An account that needs a login (*re-login needed*, *no stored credentials*) is
+left out of the title even with a session open against it. Its number would be
+its last reading from before the login died — possibly months old — and a
+session still attached to a dead login is usually a forgotten terminal. It stays
+in the dropdown, with a **Log in Again…** row.
+
 The dropdown gives each account a section with one row per limit. The bar leads
 each row's title so it starts at a fixed offset behind a fixed-size icon, which
 is what lets fill lengths be compared down the column in a proportional font;
@@ -101,6 +110,24 @@ and per-model weekly windows. Extra usage is excluded: it is a billing ceiling
 rather than something that stops Claude Code mid-sentence, and letting it drive
 the indicator left accounts permanently amber over a spend figure. It is still
 shown, and still coloured, on its own row.
+
+## Logging an account in again
+
+**Log in Again…** (in the dropdown, and `⌘L` in the usage view — `↵` on an
+account that needs it) opens a terminal running `ccswap login <slot>`. Raycast
+cannot drive the browser sign-in itself, so it hands that one step to the
+terminal chosen in **Terminal for Re-Login** (Terminal, iTerm, or Ghostty) and
+picks up the result on the next refresh. The command is typed into the
+terminal's shell rather than run as its process, so the window stays open and
+shows the outcome.
+
+For any account but the active one, `ccswap login` signs in through a throwaway
+profile and stores the result into that account's slot: the default login and
+every running Claude Code session are left alone. The first use asks macOS to
+let Raycast control the terminal app.
+
+The usage view's detail pane shows when each stored login expires, so a re-login
+can happen before the account stops working rather than after.
 
 ## Freshness
 

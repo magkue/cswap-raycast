@@ -11,6 +11,7 @@ import { execFile } from "child_process";
 import { promisify } from "util";
 import { homedir } from "os";
 import { getPreferenceValues } from "@raycast/api";
+import { runInTerminal, shellQuote } from "./terminal";
 
 const execFileAsync = promisify(execFile);
 
@@ -75,6 +76,8 @@ export interface Account {
   icon?: string;
   disabled?: boolean;
   sessions?: Session[];
+  /** When the stored login's refresh token expires; a re-login is due then. */
+  loginExpiresAt?: string;
 }
 
 export interface ListPayload {
@@ -183,6 +186,18 @@ export async function unsetIcon(account: string): Promise<void> {
 
 export async function addCurrentLogin(): Promise<void> {
   await run(["add"]);
+}
+
+/**
+ * Renew one account's login (`ccswap login`) in a terminal window.
+ *
+ * The sign-in happens in the browser, so all this can do is open the window;
+ * the result reaches the extension on its next refresh. For any account but
+ * the active one ccswap logs in through a throwaway profile, so the default
+ * login and running sessions are left alone.
+ */
+export async function openLogin(account: string): Promise<void> {
+  await runInTerminal(`${shellQuote(ccswapPath())} login ${shellQuote(account)}`);
 }
 
 export async function moveToSlot(account: string, slot: number): Promise<void> {

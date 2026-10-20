@@ -16,6 +16,7 @@ import {
   addCurrentLogin,
   ccswapPath,
   listAccounts,
+  openLogin,
   setDisabled,
   switchTo,
   unsetIcon,
@@ -28,10 +29,12 @@ import {
   freshnessLabel,
   limitsOf,
   meter,
+  needsLogin,
   pctLabel,
   severityColor,
   statusNote,
 } from "./lib/display";
+import { terminalName } from "./lib/terminal";
 import { SetAliasForm, SetIconForm } from "./components/forms";
 import {
   FISH_FUNCTION_PATH,
@@ -131,6 +134,37 @@ function AddLoginAction({ reload }: { reload: (maxAge?: number) => void }) {
           toast.style = Toast.Style.Failure;
           toast.title = "Could not add login";
           toast.message = (e as Error).message;
+        }
+      }}
+    />
+  );
+}
+
+/**
+ * Opens a terminal running `ccswap login`. The sign-in itself happens in the
+ * browser, out of Raycast's reach, so the toast says where to finish it and the
+ * view only learns the outcome on the next refresh.
+ */
+function LogInAgainAction({ account }: { account: Account }) {
+  return (
+    <Action
+      title="Log in Again…"
+      icon={Icon.Key}
+      shortcut={{ modifiers: ["cmd"], key: "l" }}
+      onAction={async () => {
+        try {
+          await openLogin(String(account.number));
+          await showToast({
+            style: Toast.Style.Success,
+            title: `Finish the login in ${terminalName()}`,
+            message: `Sign in as ${account.email}, then refresh (⌘R)`,
+          });
+        } catch (e) {
+          await showToast({
+            style: Toast.Style.Failure,
+            title: `Could not open ${terminalName()}`,
+            message: (e as Error).message,
+          });
         }
       }}
     />
@@ -247,6 +281,8 @@ function AccountItem({ account, reload }: { account: Account; reload: (maxAge?: 
       actions={
         <ActionPanel>
           <ActionPanel.Section>
+            {/* First, so ↵ does the one thing that brings this account back. */}
+            {needsLogin(account) && <LogInAgainAction account={account} />}
             {!account.active && (
               <Action
                 title="Switch to This Account"
@@ -312,6 +348,7 @@ function AccountItem({ account, reload }: { account: Account; reload: (maxAge?: 
                 reload();
               }}
             />
+            {!needsLogin(account) && <LogInAgainAction account={account} />}
             <AddLoginAction reload={reload} />
           </ActionPanel.Section>
 
@@ -378,6 +415,12 @@ function AccountDetail({ account }: { account: Account }) {
           {account.organizationName && (
             <List.Item.Detail.Metadata.Label title="Organization" text={account.organizationName} />
           )}
+          {account.loginExpiresAt && (
+            <List.Item.Detail.Metadata.Label
+              title="Login expires"
+              text={loginExpiryLabel(account.loginExpiresAt)}
+            />
+          )}
           <List.Item.Detail.Metadata.Separator />
           {limits.map((limit) => (
             <List.Item.Detail.Metadata.TagList key={limit.key} title={limit.label}>
@@ -393,4 +436,13 @@ function AccountDetail({ account }: { account: Account }) {
       }
     />
   );
+}
+
+/** "Oct 26 (in 6 days)" / "Sep 12 (expired)" — the date alone hides how close it is. */
+function loginExpiryLabel(iso: string): string {
+  const at = new Date(iso);
+  const date = at.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const days = Math.ceil((at.getTime() - Date.now()) / 86_400_000);
+  if (days <= 0) return `${date} (expired)`;
+  return `${date} (in ${days} day${days === 1 ? "" : "s"})`;
 }

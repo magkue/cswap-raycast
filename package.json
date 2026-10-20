@@ -56,6 +56,28 @@
       "default": "~/.local/bin/ccswap"
     },
     {
+      "name": "terminalApp",
+      "title": "Terminal for Re-Login",
+      "description": "Where \"Log in Again\" opens ccswap login, whose sign-in needs a terminal and a browser.",
+      "type": "dropdown",
+      "required": false,
+      "default": "terminal",
+      "data": [
+        {
+          "title": "Terminal",
+          "value": "terminal"
+        },
+        {
+          "title": "iTerm",
+          "value": "iterm"
+        },
+        {
+          "title": "Ghostty",
+          "value": "ghostty"
+        }
+      ]
+    },
+    {
       "name": "titleMode",
       "title": "Menu Bar Title",
       "description": "How the accounts in the menu bar title are labelled.",
